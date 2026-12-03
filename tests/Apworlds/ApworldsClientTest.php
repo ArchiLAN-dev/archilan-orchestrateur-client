@@ -208,15 +208,43 @@ final class ApworldsClientTest extends TestCase
         $mock = new MockHttpClient(function (string $method, string $url, array $options) use (&$capturedBody): MockResponse {
             $this->assertSame('POST', $method);
             $this->assertStringContainsString('/apworlds', $url);
-            $capturedBody = $options['body'] ?? '';
+            $capturedBody = self::sentBody($options);
 
             return new MockResponse($this->uploadBody('abc', []) ?: '', ['http_code' => 201]);
         });
         $client = new ApworldsClient(new HttpTransport($mock, 'http://localhost:8000', 'key'));
         $client->upload('file-binary-content', 'zelda.apworld');
 
-        $this->assertIsString($capturedBody);
         $this->assertStringContainsString('zelda.apworld', $capturedBody);
+    }
+
+    public function testUpload_streamsTheBody(): void
+    {
+        $streamed = false;
+        $mock = new MockHttpClient(function (string $method, string $url, array $options) use (&$streamed): MockResponse {
+            $streamed = is_callable($options['body'] ?? null);
+
+            return new MockResponse($this->uploadBody('abc', []) ?: '', ['http_code' => 201]);
+        });
+        $client = new ApworldsClient(new HttpTransport($mock, 'http://localhost:8000', 'key'));
+        $client->upload('file-binary-content', 'zelda.apworld');
+
+        $this->assertTrue($streamed);
+    }
+
+    /** @param array<string, mixed> $options */
+    private static function sentBody(array $options): string
+    {
+        $body = $options['body'] ?? '';
+        if (!is_callable($body)) {
+            return is_string($body) ? $body : '';
+        }
+        $sent = '';
+        while ('' !== $chunk = $body(8192)) {
+            $sent .= is_string($chunk) ? $chunk : '';
+        }
+
+        return $sent;
     }
 
     // Story 38.30: the upload of a meta-game's apworld asks its test generation for a partner player.
@@ -224,8 +252,7 @@ final class ApworldsClientTest extends TestCase
     {
         $bodies = [];
         $mock = new MockHttpClient(function (string $method, string $url, array $options) use (&$bodies): MockResponse {
-            $body = $options['body'] ?? '';
-            $bodies[] = is_string($body) ? $body : '';
+            $bodies[] = self::sentBody($options);
 
             return new MockResponse($this->uploadBody('abc', []) ?: '', ['http_code' => 201]);
         });
