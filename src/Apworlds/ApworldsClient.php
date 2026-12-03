@@ -40,7 +40,9 @@ final class ApworldsClient implements \IteratorAggregate
         }
         $form = new FormDataPart($fields);
 
-        return UploadApworldResult::fromArray($this->transport->postMultipartJson('/apworlds', $form));
+        // Streamed: an apworld can weigh tens of MiB, and building the whole body in memory copied it several times, past
+        // the 128 MiB of a PHP worker (archilan.fr, nightly automatic updates).
+        return UploadApworldResult::fromArray($this->transport->postMultipartStreamedJson('/apworlds', $form));
     }
 
     public function getYamlTemplate(string $hash): string
