@@ -265,6 +265,28 @@ final class SessionsClientTest extends TestCase
         $this->assertTrue($result->valid);
     }
 
+    public function testConfigureSlot_fromRawYaml_sendsTheTextUntouched(): void
+    {
+        $hash = str_repeat('d', 64);
+        $yaml = "name: omicro_NSMBW\ngame: NSMBW\nNSMBW:\n  starcoin_requirement_world_unlock:\n    '1': 0\n  level_shuffle_plando: {}\n  abilites_included: []\n";
+
+        $payload = ConfigureSlot::fromRawYaml($hash, $yaml)->jsonSerialize();
+
+        $this->assertSame(['apworldHash' => $hash, 'playerYaml' => $yaml], $payload);
+    }
+
+    public function testConfigureSlot_fromRawYaml_emptyYaml_throwsInvalidArgumentException(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        ConfigureSlot::fromRawYaml(str_repeat('d', 64), "  \n");
+    }
+
+    public function testConfigureSlot_fromRawYaml_invalidHash_throwsInvalidArgumentException(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        ConfigureSlot::fromRawYaml('tooshort', "name: Jean\ngame: Timespinner\n");
+    }
+
     public function testConfigureSlot_invalidHash_throwsInvalidArgumentException(): void
     {
         $this->expectException(\InvalidArgumentException::class);

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b1d54a4c655217861b1be5335d2ba36a",
+    "content-hash": "3788b411687abc19217f2997187321f3",
     "packages": [
         {
             "name": "symfony/http-client-contracts",
